@@ -9,8 +9,19 @@ if (args.length > 2 || !args.every(Number.isSafeInteger) || importers < 1 || sha
   throw new Error('Usage: node repro.mjs [importers >= 1] [shared >= 0]');
 }
 
+// `node repro.mjs 3 2` creates this temporary tree and removes it after the build.
+//
+// .fixture-<random>/
+// ├── index.js       imports m0.css, m1.css and m2.css
+// ├── m0.css         composes s0 from shared0.css
+// ├── m1.css         composes s0 from shared0.css
+// ├── m2.css         composes s0 from shared0.css
+// ├── shared0.css    composes s1 from shared1.css
+// ├── shared1.css    defines s1 at the end of the chain
+// └── dist/          emitted by Rspack
+//     ├── main.css
+//     └── main.js
 function generate(dir) {
-  // Each importer composes from the head of the same chain.
   const compose = i => (i < shared ? `composes: s${i} from "./shared${i}.css";` : '');
   for (let i = 0; i < shared; i++) {
     writeFileSync(join(dir, `shared${i}.css`), `.s${i} { ${compose(i + 1)} top: ${i}px; }\n`);
